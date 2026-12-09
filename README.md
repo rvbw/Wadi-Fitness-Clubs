@@ -195,7 +195,7 @@ git clone https://github.com/rvbw/wadi-renewal-prediction.git
 cd wadi-renewal-prediction
 pip install -r requirements.txt
 pip install jupyter
-jupyter nbconvert --to notebook --execute wadi_renewal_prediction.ipynb --output wadi_renewal_prediction_executed.ipynb
+jupyter nbconvert --to notebook --execute wadi_renewal_prediction.ipynb --output wadi_renewal_prediction_executed.ipynb --ExecutePreprocessor.timeout=600
 ```
  
 The data is in `Data/wadi_renewals.csv`. The notebook reads it with a path relative to the repository root, so run the commands from the repository folder. The executed copy `wadi_renewal_prediction_executed.ipynb` is the run log. The figures used in section 6 are written to `figures/`.
