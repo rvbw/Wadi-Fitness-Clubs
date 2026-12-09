@@ -20,8 +20,8 @@ Which memberships ending next month should Wadi's retention team call, given tha
  
 | Baseline | Ranking score | Decision score |
 |---|---|---|
-| Act on nobody (majority class: nobody lapses) | `TODO` | SAR 0 |
-| Rule: call the 20% of members with the fewest `visits_last_30d` (cut-off set on training rows only) | `TODO` | `TODO` |
+| Act on nobody (majority class: nobody lapses) | 0.27 | SAR 0 |
+| Rule: call the 20% of members with the fewest `visits_last_30d` (cut-off set on training rows only) | 0.457 | SAR 21,975 |
  
 The rule follows from the idea that falling attendance comes before cancelling. It was chosen for that reason, and its cut-off is taken from training rows only, never from validation rows.
  
