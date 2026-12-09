@@ -61,7 +61,8 @@ Scores used in this project:
   | 3 | 7,650 | 2,550 | 2025-12-13 to 2026-04-03 | 0.215 / 0.267 |
  
   A random split would let the model see later periods while predicting earlier ones. A split grouped by member was not used because in real use most expiring members are already known: the time-ordered split keeps that situation (65.6%, 80.6% and 87.8% of validation rows in folds 1 to 3 belong to members also present in training), and a separate slice shows the model does not do worse on new members (section 7). Boundary dates are shared between neighbouring parts because several rows have the same `period_end`; no row is in both parts.
-- **Test block:** the last 15% of rows by date (1,800 rows), after the working rows and up to 2026-06-24. Lapse rate 30.2%. It was opened once, on 2026-12-09, for the final evaluation in section 8, and nothing was changed afterwards.
+  Two simplifications to note: the call cap is applied to each validation fold as a whole (about four months), not month by month, and there is no gap between the end of a training window and the start of its validation window (in real use, the outcome of memberships ending in the month just before the validation period would not yet be known). Both are listed in section 9.
+- **Test block:** the last 15% of rows by date (1,800 rows), after the working rows and up to 2026-06-24. Lapse rate 30.2%. The labels of the test block were not used to choose features, models, settings or the threshold. The early data description (class balance, lapse rate by part) and the single-column leakage screen used all 12,000 rows, so the test block was seen at that level; it was used for model evaluation once, on 2026-12-09, in section 8, and nothing was changed afterwards.
  
 ## 4. Leakage audit
  
@@ -103,7 +104,7 @@ Plots, from the Logistic Regression on the three validation folds (every predict
 - **Precision-recall:** in every fold the curve is far above the lapse rate of that fold (0.21 to 0.27), so the model ranks members much better than chance. The dots mark the operating point.
 - **Calibration:** predicted probabilities are close to the actual lapse rate, slightly low. For example, members predicted at 20% to 30% lapsed 29.3% of the time (mean prediction 24.6%), and those predicted at 60% or more lapsed 71.0% (mean prediction 70.2%). In fold 3 the model's mean prediction was 21.3% against an actual 26.7%, because lapses became more common after the training period (drift).
  
-**Threshold:** the decision is to call the top 20% of members by predicted probability in each period, because the capacity cap is stricter than the cost rule. The cost rule alone (`150p - 25 > 0`) would call everyone above the break-even probability of 0.167, which is about 46% to 49% of members (1,169, 1,210 and 1,237 of 2,550 in the three folds) and would save more (SAR 13,657, 15,255 and 19,343 per 1,000), but exceeds what the team can call. With the cap, the effective probability cut-off is 0.351, 0.350 and 0.361 in the three folds. In use no fixed probability cut-off is needed: each period, rank the expiring members and call the top 20%.
+**Threshold:** the decision is to call the top 20% of members by predicted probability in each period, because the capacity cap is stricter than the cost rule. The cost rule alone (`150p - 25 > 0`) would call everyone above the break-even probability of 0.167, which is about 46% to 49% of members (1,169, 1,210 and 1,237 of 2,550 in the three folds) and would save more (SAR 13,657, 15,255 and 19,343 per 1,000), but exceeds what the team can call. With the cap, the effective probability cut-off is 0.351, 0.350 and 0.361 in the three folds. In use no fixed probability cut-off is needed: each month, rank the members whose memberships end next month and call the top 20%. In this evaluation the 20% is taken over each validation fold as a whole, which is slightly looser than a monthly cap (section 9).
  
 Result at that threshold: 510 members called in each validation fold of 2,550 (20% coverage); precision 0.535 and recall 0.461 on average; **expected saving SAR 11,059 per 1,000 expiring memberships (spread 1,314 across folds)**, against SAR 8,314 for the rule.
  
@@ -169,17 +170,20 @@ Decision rule, set with that figure: adopt the challenger if the whole 95% inter
  
 Gap on the test block: SAR 3,250 per 1,000, 95% interval 1,413 to 5,008. The lower end is just below the minimum of 1,500, so by the rule fixed in advance the test-block verdict is **undecided**.
  
-**Verdict:** on the validation folds the Logistic Regression clears the minimum with room to spare (interval 1,940 to 3,474), and on the test block its gap is larger (3,250) and points the same way, but that interval is wide, as the block has only 1,800 rows, and its lower end (1,413) is 87 below the minimum. The evidence therefore favours adopting it over the rule, without meeting the pre-set bar on the final test. The Logistic Regression is the recommended challenger over the gradient-boosted model, whose gap to it is not different from zero. The recommended next step is a limited pilot in which the model's list is used for part of the calls, while the retention team tracks the real call success rate. The minimum effect was not changed after seeing the test result.
+**Verdict:** on the validation folds the Logistic Regression clears the minimum with room to spare (interval 1,940 to 3,474), and on the test block its gap is larger (3,250) and points the same way, but that interval is wide, as the block has only 1,800 rows, and its lower end (1,413) is 87 below the minimum. The evidence therefore favours adopting it over the rule, without meeting the pre-set bar on the final test. Taking the Logistic Regression as the reference model and the gradient-boosted model as the challenger, the gap is -451 (interval -929 to 49), well below the minimum: the challenger is not adopted and the Logistic Regression is kept. Three comparisons were run, each with an unadjusted 95% interval; a stricter correction for several comparisons would make the verdicts more cautious, and the gradient-boosted result against the rule (interval 1,537 to 3,022) is the closest to the minimum. The recommended next step is a limited pilot in which the model's list is used for part of the calls, while the retention team tracks the real call success rate. The minimum effect was not changed after seeing the test result.
  
 ## 9. Who is harmed, and limits
  
 - **A missed case harms:** a member who is about to leave is not contacted, so the club loses the membership (SAR 600) and the member never gets the offer to stay. With a 20% cap and about 0.46 recall, more than half of the members who lapse are not called.
 - **A false alarm harms:** a member who would have renewed gets an unnecessary call (SAR 25 for the club) and a call they did not need. About half of the calls (46.5%) reach members who would have renewed.
-- **Data used:** only columns that help the decision are used. Identifiers (`member_id`, `row_id`) are not model inputs; the dataset has no names or contact details, and `age` is the only personal attribute used.
+- **Responsible use:** the scores are only for deciding who receives a retention call. They should not be used to deny a renewal or to change a member's price.
+- **Data used:** only columns that help the decision are used. Identifiers (`member_id`, `row_id`) are not model inputs; the dataset has no names or contact details, and `age` is the only personal attribute used. `age` was kept and was not tested for removal; dropping it is the data-minimisation option if its contribution turns out to be small.
 - **This validation does not show:**
   - The data is synthetic, so the results show how the method behaves, not how Wadi's real members behave.
   - Results are for one time window (2025-01 to 2026-06). The lapse rate rose over it (21.1%, 22.1%, 26.7% in the validation folds, 30.2% in the test block), and the model under-predicts lapses in the later periods. If the rise continues, scores will drift further and the model needs monitoring and retraining.
   - The 1-in-4 call success rate is taken from the brief and was not measured. Every saving figure scales with it, and the case for calling beyond the 20% cap depends on it too.
+  - The 20% call cap is applied to each validation fold as a whole, not to each month, and there is no gap between training and validation windows. A monthly cap and a one-month gap would match real use more closely; the effect of these two choices on the figures was not measured.
+  - The labels of the test block were not used for any modelling choice, but the early data description and leakage screen used all rows (section 3).
   - The same members appear in training and validation rows (new members are 34.4%, 19.4% and 12.2% of validation rows in folds 1 to 3), so scores may be slightly better than for entirely unseen members, although the slice check shows no drop for new members.
   - The test block has only 1,800 rows, so its interval is wide, and it is a single later period.
   - The timing of the features is assumed from their names (section 1), because the brief does not specify it.
@@ -201,7 +205,7 @@ jupyter nbconvert --to notebook --execute wadi_renewal_prediction.ipynb --output
 The data is in `Data/wadi_renewals.csv`. The notebook reads it with a path relative to the repository root, so run the commands from the repository folder. The executed copy `wadi_renewal_prediction_executed.ipynb` is the run log. The figures used in section 6 are written to `figures/`.
  
 Developed and run in Google Colab (open the notebook there; its first cell clones this repository and installs `requirements.txt`). Seed: `SEED = 42`, used for the models and for the bootstrap. Environment: `requirements.txt` pins the exact versions of numpy, pandas, scikit-learn and matplotlib, and records the Python version in its first line.
- 
-## Acknowledgements
 
-Dataset and project brief: SDAIA Academy, AE-201 AI Engineering track, capstone project (Option A, Wadi Fitness Clubs).
+ ## Acknowledgements
+
+Dataset and project brief: SDAIA Academy, AE-201 AI Engineering track, capstone project (Option A, Wadi Fitness Clubs). Thanks to the course trainer for the guidance during the program.
