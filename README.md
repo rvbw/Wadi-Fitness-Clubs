@@ -202,3 +202,6 @@ The data is in `Data/wadi_renewals.csv`. The notebook reads it with a path relat
  
 Developed and run in Google Colab (open the notebook there; its first cell clones this repository and installs `requirements.txt`). Seed: `SEED = 42`, used for the models and for the bootstrap. Environment: `requirements.txt` pins the exact versions of numpy, pandas, scikit-learn and matplotlib, and records the Python version in its first line.
  
+## Acknowledgements
+
+Dataset and project brief: SDAIA Academy, AE-201 AI Engineering track, capstone project (Option A, Wadi Fitness Clubs).
