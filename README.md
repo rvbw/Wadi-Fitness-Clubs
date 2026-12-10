@@ -209,3 +209,5 @@ Developed and run in Google Colab (open the notebook there; its first cell clone
  ## Acknowledgements
 
 Dataset and project brief: SDAIA Academy, AE-201 AI Engineering track, capstone project (Option A, Wadi Fitness Clubs). Thanks to the course trainer for the guidance during the program.
+- SDAIA Academy: https://github.com/SDAIAAcademy
+- Course Resources: https://github.com/SDAIAAcademy/ae-201
